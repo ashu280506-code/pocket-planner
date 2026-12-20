@@ -207,7 +207,14 @@ fun PlannerTheme(settings: Settings, content: @Composable () -> Unit) {
             surfaceContainerLow = p.sheet, outline = p.border, error = p.danger,
         )
     }
-    CompositionLocalProvider(LocalPalette provides p, LocalFonts provides f, LocalShowEmoji provides settings.emojis) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val scaled = androidx.compose.ui.unit.Density(density.density, density.fontScale * settings.appTextScale.coerceIn(0.8f, 1.6f))
+    CompositionLocalProvider(
+        LocalPalette provides p,
+        LocalFonts provides f,
+        LocalShowEmoji provides settings.emojis,
+        androidx.compose.ui.platform.LocalDensity provides scaled,
+    ) {
         MaterialTheme(colorScheme = scheme, typography = typography, content = content)
     }
 }

@@ -71,6 +71,17 @@ data class Settings(
     val emojis: Boolean = true,
     /** Each task on the widget gets its own font style. */
     val widgetMixFonts: Boolean = false,
+    /** Your motivation line, shown on Today and on the widget. */
+    val motivation: String = "",
+    val motivationFont: FontChoice = FontChoice.HAND,
+    val motivationSize: Int = 20,
+    val motivationColor: Long = 0xFFFFD28AL,
+    val motivationCenter: Boolean = true,
+    val motivationBold: Boolean = false,
+    val motivationOnWidget: Boolean = true,
+    /** Text size multipliers: 1.0 is normal. */
+    val appTextScale: Float = 1.0f,
+    val widgetTextScale: Float = 1.15f,
     val onboarded: Boolean = false,
 )
 

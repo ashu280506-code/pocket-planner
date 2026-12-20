@@ -69,6 +69,7 @@ import com.ashu.pocketplanner.data.Repo
 import com.ashu.pocketplanner.data.WidgetSkin
 import com.ashu.pocketplanner.fx.Photos
 import com.ashu.pocketplanner.fx.Sound
+import com.ashu.pocketplanner.fx.TextArt
 import com.ashu.pocketplanner.logic.Fmt
 import com.ashu.pocketplanner.logic.Plan
 import com.ashu.pocketplanner.ui.MainActivity
@@ -171,6 +172,9 @@ private fun family(f: FontChoice): FontFamily = when (f) {
     FontChoice.RETRO -> FontFamily.Serif
 }
 
+/** Set at the start of each widget draw from Settings → Text size. */
+@Volatile private var textScale = 1f
+
 private fun ts(
     size: Int,
     color: Color,
@@ -180,7 +184,7 @@ private fun ts(
     align: TextAlign? = null,
 ) = TextStyle(
     color = ColorProvider(color),
-    fontSize = size.sp,
+    fontSize = (size * textScale).sp,
     fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
     fontFamily = fam,
     textDecoration = if (strike) TextDecoration.LineThrough else null,
@@ -192,6 +196,7 @@ private fun WidgetBody(s: AppState, stored: LocalDate?) {
     val ctx = LocalContext.current
     val size = LocalSize.current
     val today = LocalDate.now()
+    textScale = s.settings.widgetTextScale.coerceIn(0.8f, 1.6f)
     val look = Look(family(s.settings.widgetFont), s.settings.widgetMixFonts, s.settings.emojis)
     val skin = s.settings.widgetSkin
     val photoVersion = s.settings.widgetPhotoVersion
@@ -233,7 +238,7 @@ private fun WidgetBody(s: AppState, stored: LocalDate?) {
         val done = Plan.doneOn(s, today)
         when {
             h < 100f -> Slim(open, today, look, openApp, addNew)
-            w < 200f -> Small(open, done, today, look, openApp, addNew)
+            w < 200f -> Small(s, open, done, today, look, w, openApp, addNew)
             else -> Full(s, stored, today, look, w, h, openApp, addNew)
         }
     }
@@ -346,7 +351,7 @@ private fun Slim(open: List<Reminder>, today: LocalDate, look: Look, openApp: Ac
 
 /** 2x2: how many are left and what's next. */
 @Composable
-private fun Small(open: List<Reminder>, done: List<Completion>, today: LocalDate, look: Look, openApp: Action, add: Action) {
+private fun Small(s: AppState, open: List<Reminder>, done: List<Completion>, today: LocalDate, look: Look, w: Float, openApp: Action, add: Action) {
     Box(modifier = GlanceModifier.fillMaxSize()) {
         Column(modifier = GlanceModifier.fillMaxSize().padding(14.dp).clickable(openApp)) {
             Text(Fmt.day(today), style = ts(12, Sub, look.fam))
@@ -360,8 +365,10 @@ private fun Small(open: List<Reminder>, done: List<Completion>, today: LocalDate
                 style = ts(11, Sub, look.fam),
             )
             Spacer(GlanceModifier.defaultWeight())
+            val showQuote = s.settings.motivationOnWidget && s.settings.motivation.isNotBlank()
+            if (showQuote) Motivation(s, w, 2, openApp)
             val next = open.firstOrNull()
-            if (next != null) {
+            if (next != null && !showQuote) {
                 Text(
                     look.label(next.emoji, next.title),
                     style = ts(12, White, look.famFor(next.id)),
@@ -421,6 +428,29 @@ private fun CountdownGrid(all: List<Pair<Reminder, Long>>, cols: Int, look: Look
     }
 }
 
+/** Your motivation line, drawn in the font, size and colour you picked in the app. */
+@Composable
+private fun Motivation(s: AppState, widthDp: Float, maxLines: Int, openApp: Action) {
+    val st = s.settings
+    if (!st.motivationOnWidget || st.motivation.isBlank()) return
+    val ctx = LocalContext.current
+    val density = ctx.resources.displayMetrics.density
+    val widthPx = ((widthDp - 28f) * density).toInt()
+    val bmp = remember(st.motivation, st.motivationFont, st.motivationSize, st.motivationColor, st.motivationCenter, st.motivationBold, widthPx, maxLines) {
+        TextArt.render(
+            ctx, st.motivation, st.motivationFont, st.motivationSize.toFloat(), st.motivationColor.toInt(),
+            st.motivationCenter, st.motivationBold, widthPx, maxLines,
+        )
+    }
+    if (bmp == null) return
+    Image(
+        provider = ImageProvider(bmp),
+        contentDescription = st.motivation,
+        modifier = GlanceModifier.fillMaxWidth().height((bmp.height / density).dp).padding(horizontal = 4.dp).clickable(openApp),
+        contentScale = ContentScale.Fit,
+    )
+}
+
 private fun navAction(d: LocalDate) = actionRunCallback<DayNavAction>(actionParametersOf(KEY_NAV to d.toString()))
 
 /** 4x2 and bigger: ‹ day › header, a scrolling list, countdown, and on 4x4 the week strip and mood. */
@@ -478,6 +508,10 @@ private fun Full(
                 ) { Text("›", style = ts(22, if (next != null) White else Faint.copy(alpha = 0.25f), look.fam, bold = true)) }
             }
             Spacer(GlanceModifier.height(4.dp))
+            if (s.settings.motivationOnWidget && s.settings.motivation.isNotBlank()) {
+                Motivation(s, w, if (tall) 3 else 2, openApp)
+                Spacer(GlanceModifier.height(5.dp))
+            }
             if (countdowns.isNotEmpty()) {
                 CountdownGrid(countdowns, cols, look, openApp)
                 Spacer(GlanceModifier.height(5.dp))

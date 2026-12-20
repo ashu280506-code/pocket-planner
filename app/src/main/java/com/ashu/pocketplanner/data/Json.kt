@@ -83,6 +83,11 @@ object Json {
         put("digest", s.digest); put("digestHour", s.digestHour); put("askedNotif", s.askedNotif)
         put("name", s.name); put("onboarded", s.onboarded); put("customColor", s.customColor)
         put("emojis", s.emojis); put("widgetMixFonts", s.widgetMixFonts)
+        put("motivation", s.motivation); put("motivationFont", s.motivationFont.name)
+        put("motivationSize", s.motivationSize); put("motivationColor", s.motivationColor)
+        put("motivationCenter", s.motivationCenter); put("motivationBold", s.motivationBold)
+        put("motivationOnWidget", s.motivationOnWidget)
+        put("appTextScale", s.appTextScale.toDouble()); put("widgetTextScale", s.widgetTextScale.toDouble())
     }
 
     private fun settings(o: JSONObject): Settings {
@@ -108,6 +113,15 @@ object Json {
             customColor = o.optLong("customColor", d.customColor),
             emojis = o.optBoolean("emojis", true),
             widgetMixFonts = o.optBoolean("widgetMixFonts", false),
+            motivation = o.optString("motivation", ""),
+            motivationFont = enumOr(o.optString("motivationFont"), d.motivationFont),
+            motivationSize = o.optInt("motivationSize", d.motivationSize),
+            motivationColor = o.optLong("motivationColor", d.motivationColor),
+            motivationCenter = o.optBoolean("motivationCenter", d.motivationCenter),
+            motivationBold = o.optBoolean("motivationBold", d.motivationBold),
+            motivationOnWidget = o.optBoolean("motivationOnWidget", d.motivationOnWidget),
+            appTextScale = o.optDouble("appTextScale", d.appTextScale.toDouble()).toFloat(),
+            widgetTextScale = o.optDouble("widgetTextScale", d.widgetTextScale.toDouble()).toFloat(),
         )
     }
 

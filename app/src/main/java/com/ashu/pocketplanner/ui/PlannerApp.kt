@@ -121,6 +121,7 @@ fun PlannerApp(repo: Repo, addKey: Int) {
 
         var tab by rememberSaveable { mutableIntStateOf(0) }
         var settingsOpen by rememberSaveable { mutableStateOf(false) }
+        var motivationOpen by rememberSaveable { mutableStateOf(false) }
         var editing by remember { mutableStateOf<Editing?>(null) }
         var shot by remember { mutableStateOf(Shot(0, false)) }
         var calDay by remember { mutableStateOf(LocalDate.now()) }
@@ -243,6 +244,7 @@ fun PlannerApp(repo: Repo, addKey: Int) {
                         onOpen = { editing = Editing.Edit(it) },
                         onMood = { repo.setMood(LocalDate.now(), it) },
                         onRemark = { repo.setRemark(LocalDate.now(), it) },
+                        onEditMotivation = { motivationOpen = true },
                         onSettings = { settingsOpen = true },
                     )
                     1 -> CalendarScreen(
@@ -271,6 +273,18 @@ fun PlannerApp(repo: Repo, addKey: Int) {
             }
             ConfettiOverlay(shot)
             if (settingsOpen) SettingsScreen(s, repo, photo) { settingsOpen = false }
+        }
+
+        if (motivationOpen) {
+            MotivationSheet(
+                st = s.settings,
+                onDismiss = { motivationOpen = false },
+                onSave = { updated ->
+                    repo.settings { updated }
+                    motivationOpen = false
+                    say(if (updated.motivation.isBlank()) "Motivation cleared" else "Motivation saved")
+                },
+            )
         }
 
         editing?.let { e ->

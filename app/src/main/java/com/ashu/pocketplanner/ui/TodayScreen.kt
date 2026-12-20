@@ -94,6 +94,7 @@ fun TodayScreen(
     onOpen: (Reminder) -> Unit,
     onMood: (Int?) -> Unit,
     onRemark: (String) -> Unit,
+    onEditMotivation: () -> Unit,
     onSettings: () -> Unit,
 ) {
     val p = LocalPalette.current
@@ -175,6 +176,8 @@ fun TodayScreen(
                 }
             }
         }
+
+        item { MotivationCard(s.settings, onEditMotivation) }
 
         item {
             Glass(Modifier.fillMaxWidth()) {

@@ -204,6 +204,19 @@ fun SettingsScreen(s: AppState, repo: Repo, photo: ImageBitmap?, onClose: () -> 
             }
 
             item {
+                var appScale by remember { mutableFloatStateOf(st.appTextScale) }
+                var widgetScale by remember { mutableFloatStateOf(st.widgetTextScale) }
+                Card("Text size") {
+                    ScaleSlider("In the app", appScale, 0.85f..1.5f, { appScale = it }) { repo.settings { it.copy(appTextScale = appScale) } }
+                    ScaleSlider("On the widget", widgetScale, 0.85f..1.6f, { widgetScale = it }) { repo.settings { it.copy(widgetTextScale = widgetScale) } }
+                    Text(
+                        "Your motivation line has its own size: tap it on the Today page to change it.",
+                        style = MaterialTheme.typography.bodySmall, color = p.sub,
+                    )
+                }
+            }
+
+            item {
                 Card("Fun") {
                     ToggleRow("Pop sound", "Plays when you tick something off", st.sound) { v ->
                         repo.settings { it.copy(sound = v) }
@@ -355,6 +368,37 @@ private fun Warn(text: String, action: String, onClick: () -> Unit) {
     ) {
         Text(text, style = MaterialTheme.typography.bodySmall, color = p.text, modifier = Modifier.weight(1f))
         TextButton(onClick = onClick) { Text(action, color = p.danger, fontWeight = FontWeight.Bold) }
+    }
+}
+
+private fun scaleName(v: Float) = when {
+    v < 0.95f -> "Small"
+    v < 1.08f -> "Normal"
+    v < 1.22f -> "Large"
+    v < 1.38f -> "Larger"
+    else -> "Huge"
+}
+
+@Composable
+private fun ScaleSlider(label: String, value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit, onDone: () -> Unit) {
+    val p = LocalPalette.current
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, style = MaterialTheme.typography.bodyLarge, color = p.text, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            Text("${scaleName(value)} · ${(value * 100).toInt()}%", style = MaterialTheme.typography.labelMedium, color = p.sub)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("A", fontSize = 13.sp, color = p.sub)
+            Slider(
+                value = value,
+                onValueChange = onChange,
+                onValueChangeFinished = onDone,
+                valueRange = range,
+                modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                colors = SliderDefaults.colors(thumbColor = p.accent, activeTrackColor = p.accent, inactiveTrackColor = p.glassHi),
+            )
+            Text("A", fontSize = 22.sp, color = p.sub)
+        }
     }
 }
 
